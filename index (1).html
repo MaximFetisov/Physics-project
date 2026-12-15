@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Устойчивость автомобиля в повороте</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #111a20;
+            --card: #18242b;
+            --line: #34444b;
+            --text: #edf1eb;
+            --muted: #a9b9ba;
+            --mint: #85e1cb;
+            --amber: #f3b778;
+            --red: #ff928d;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+        }
+        header, main, footer {
+            max-width: 1450px;
+            margin: auto;
+            padding: 20px clamp(14px, 3vw, 48px);
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 12px;
+            padding-top: 30px;
+            border-bottom: 1px solid var(--line);
+        }
+        h1, h2, h3, p { margin: 0; }
+        h1 {
+            font-size: clamp(26px, 3vw, 45px);
+            line-height: 1.13;
+            letter-spacing: -.04em;
+        }
+        h2 { font-size: 20px; line-height: 1.25; }
+        h3 { font-size: 15px; }
+        .kicker, .tag {
+            font: 600 11px/1.6 Consolas, monospace;
+            text-transform: uppercase;
+            letter-spacing: .13em;
+            color: var(--mint);
+        }
+        .kicker { margin-bottom: 7px; }
+        .tag { color: var(--muted); text-align: right; }
+        main {
+            display: grid;
+            grid-template-columns: 300px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .stack { display: grid; gap: 14px; min-width: 0; }
+        .panel {
+            padding: 18px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            min-width: 0;
+        }
+        .panel > h2, .panel > h3 { margin-bottom: 12px; }
+        .ctrl { display: block; margin: 13px 0; }
+        .ctrl span, .between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .ctrl output, .number, .measure {
+            font-family: Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .ctrl output { color: var(--mint); }
+        input[type=range] {
+            width: 100%;
+            margin: 7px 0 0;
+            accent-color: var(--mint);
+        }
+        button, select, input[type=number], .file {
+            font: inherit;
+            color: var(--text);
+            background: #26363e;
+            border: 1px solid #485b63;
+            border-radius: 6px;
+            padding: 8px 10px;
+            max-width: 100%;
+        }
+        button, .file { cursor: pointer; }
+        button:hover, .file:hover { border-color: var(--mint); }
+        button.primary {
+            color: #102a24;
+            background: var(--mint);
+            border-color: transparent;
+            font-weight: 650;
+        }
+        button:disabled { opacity: .55; }
+        select.full {
+            display: block;
+            width: 100%;
+            margin: 5px 0 10px;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+        .muted, small, footer { color: var(--muted); font-size: 13px; }
+        .measure { color: var(--mint); font-size: 14px; }
+        a { color: var(--mint); }
+        details {
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+            margin-top: 12px;
+        }
+        summary { cursor: pointer; }
+        .scene {
+            width: 100%;
+            height: clamp(285px, 35vw, 425px);
+            display: block;
+            background: #101b22;
+            border-radius: 8px;
+            touch-action: none;
+            cursor: grab;
+        }
+        .status {
+            border-left: 3px solid var(--mint);
+            background: #111c22;
+            padding: 9px 12px;
+            margin: 12px 0 0;
+        }
+        .scenehead {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 9px;
+            margin-bottom: 12px;
+        }
+        .legend { line-height: 1.6; margin-top: 7px; }
+        .legend span { display: inline-block; margin-right: 12px; }
+        .mint { color: var(--mint); }
+        .amber { color: var(--amber); }
+        .tiles {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .tile {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 12px;
+        }
+        .tile small, .tile strong { display: block; }
+        .tile strong {
+            font: 600 clamp(17px, 2vw, 26px)/1.5 Consolas, monospace;
+        }
+        .wheelgrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .wheelgrid label {
+            background: #121d24;
+            padding: 9px;
+            border-radius: 6px;
+        }
+        .wheelgrid output { float: right; }
+        progress {
+            width: 100%;
+            height: 8px;
+            display: block;
+            margin-top: 6px;
+            accent-color: var(--mint);
+        }
+        .plots { width: 100%; height: 165px; display: block; }
+        .tablewrap { overflow: auto; max-height: 300px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font: 13px/1.5 Consolas, monospace;
+        }
+        th, td {
+            text-align: right;
+            padding: 6px;
+            border-bottom: 1px solid var(--line);
+        }
+        th:first-child, td:first-child { text-align: left; }
+        th {
+            position: sticky;
+            top: 0;
+            background: var(--card);
+        }
+        [hidden] { display: none !important; }
+        .sep { margin-top: 16px; }
+        .file input { max-width: 100%; font-size: 12px; }
+        .file { display: block; margin: 8px 0; }
+        .read { margin-top: 8px; }
+        footer { padding-top: 0; }
+
+        @media (max-width: 900px) {
+            main { grid-template-columns: 250px minmax(0, 1fr); }
+            .tiles { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 680px) {
+            main { display: flex; flex-direction: column; }
+            .stack { width: 100%; }
+            header { display: block; }
+            .tag { text-align: left; margin-top: 7px; }
+            .scenehead { flex-wrap: wrap; }
+            .panel { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <div class="kicker">Лаборатория механики</div>
+            <h1>Устойчивость автомобиля в повороте</h1>
+        </div>
+        <div class="tag">
+            Поперечная динамика<br>
+            Четырёхколёсная модель
+        </div>
+    </header>
+
+    <main>
+        <aside class="stack">
+            <section class="panel">
+                <h2>Эксперимент</h2>
+                <label>
+                    Условие остановки
+                    <select id="mode" class="full">
+                        <option value="fixed">Заданное время</option>
+                        <option value="manual">До нажатия паузы</option>
+                        <option value="lap">Один круг</option>
+                        <option value="loss">До потери устойчивости</option>
+                    </select>
+                </label>
+                <label id="durLabel">
+                    Длительность, с
+                    <input type="number" id="duration" min=".1" max="86400" step="any" value="10" style="width:95px">
+                </label>
+                <p class="muted read" id="modeHelp"></p>
+                <div class="actions">
+                    <button id="pause" class="primary">Пуск</button>
+                    <button id="reset">Сброс</button>
+                </div>
+                <div class="between">
+                    <span>Время опыта</span>
+                    <strong class="number" id="time">0,00 с</strong>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Параметры</h2>
+                <div id="primaryControls"></div>
+                <details>
+                    <summary>Подвеска, геометрия и шаг</summary>
+                    <div id="extraControls"></div>
+                </details>
+                <p class="muted">Изменение параметра начинает новый опыт с нуля.</p>
+            </section>
+
+            <section class="panel">
+                <h2>Автомобиль</h2>
+                <p id="vehicle"></p>
+                <p class="measure read" id="dimensions"></p>
+                <details>
+                    <summary>Источник и импорт 3D</summary>
+                    <p class="muted read">
+                        Масса 980 кг, на передней оси 585 кг. Размеры и массы базовой версии приведены в
+                        <a href="https://autotrip.cz/wp-content/uploads/2019/08/Dacia-Logan-n%C3%A1vod-k-obsluze-2004.pdf"
+                           target="_blank" rel="noopener">руководстве Dacia, с. 6.05–6.06</a>.
+                        Высота ЦМ, свойства шин и подвески — оценки.
+                    </p>
+                    <p class="muted read">
+                        OBJ в метрах: X вперёд, Y влево, Z вверх. Кузов и четыре группы колёс FL, FR, RL, RR.
+                        До 5000 граней и 4 МБ. Из сетки вычисляются база, колея и ширина. Масса и параметры подвески сохраняются.
+                    </p>
+                    <label class="file">
+                        Загрузить OBJ
+                        <input type="file" id="obj" accept=".obj">
+                    </label>
+                    <div class="actions">
+                        <button id="example">Скачать пример OBJ</button>
+                        <button id="original">Вернуть базовую</button>
+                    </div>
+                    <p id="importMsg" class="muted" role="status"></p>
+                </details>
+            </section>
+        </aside>
+
+        <div class="stack">
+            <section class="panel">
+                <div class="scenehead">
+                    <div>
+                        <h2>Движение в повороте</h2>
+                        <small>Поворот камеры — мышью или пальцем · масштаб — колесом</small>
+                    </div>
+                    <select id="view" aria-label="Вид камеры">
+                        <option value="follow">За автомобилем</option>
+                        <option value="track">Весь поворот</option>
+                    </select>
+                </div>
+                <canvas id="scene" class="scene" aria-label="Трёхмерная сцена с автомобилем и траекториями"></canvas>
+                <p class="legend muted">
+                    <span>┄ Заданная окружность</span>
+                    <span class="mint">━ Расчётная траектория</span>
+                    <span class="amber">⊕ Центр масс</span>
+                </p>
+                <p class="status" id="status" role="status"></p>
+            </section>
+
+            <div class="tiles" id="metrics"></div>
+
+            <section class="panel">
+                <h2>Вертикальные реакции колёс</h2>
+                <div class="wheelgrid" id="wheels"></div>
+                <p class="muted read" id="tireDetail"></p>
+                <h3 class="sep">Крен кузова, °</h3>
+                <canvas id="rollPlot" class="plots"></canvas>
+                <p class="muted">Время, с · последние 20 с движения</p>
+            </section>
+
+            <section class="panel">
+                <h2>Контрольные точки</h2>
+                <p class="muted">Строка каждые 2 с и в момент остановки. Показаны последние 60 записей.</p>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>t, с</th>
+                                <th>aᵧ, м/с²</th>
+                                <th>Крен, °</th>
+                                <th>Рыскание, °/с</th>
+                                <th>Мин. Fz, Н</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Критическая скорость</h2>
+                <p class="muted">
+                    Каждая скорость проверяется отдельным опытом длительностью 6 с.
+                    Порог скольжения — 90 % сцепления одной оси с 1,5 с.
+                    Разгрузка — нулевая реакция колеса.
+                </p>
+                <div class="actions">
+                    <button class="primary" id="crit">Рассчитать пороги</button>
+                </div>
+                <div id="critOut" class="read"></div>
+
+                <h3 class="sep">Зависимость от параметра</h3>
+                <div class="actions">
+                    <select id="sweep" aria-label="Исследуемый параметр"></select>
+                    <button id="build">Построить график</button>
+                </div>
+                <p id="researchStatus" class="muted" role="status"></p>
+                <canvas id="sweepPlot" class="plots"></canvas>
+                <p class="muted legend">
+                    <span class="mint">● Скольжение</span>
+                    <span class="amber">■ Отрыв колеса</span>
+                    <span style="color:#ff928d">▲ Отрыв двух колёс одной стороны</span>
+                </p>
+                <p class="muted">
+                    Пропуск точки означает, что событие не обнаружено на проверенных скоростях от 10 до 250 км/ч.
+                </p>
+            </section>
+
+            <section class="panel">
+                <h2>Установившийся поворот (skidpad)</h2>
+                <p class="muted read">
+                    Для каждой скорости подбираются угол руля и боковая скорость, при которых машина держит окружность радиуса R
+                    (ay = u²/R, равновесие по рысканию и крену). Так недостаточная поворачиваемость не искажает порог,
+                    а результат сверяется с линейной теорией.
+                </p>
+                <div class="actions">
+                    <button class="primary" id="skid">Рассчитать skidpad</button>
+                </div>
+                <div id="skidOut" class="read"></div>
+                <canvas id="skidPlot" class="plots"></canvas>
+                <p class="muted legend">
+                    <span class="mint">● Требуемый угол руля</span>
+                    <span class="amber">┄ Кинематический atan(L/R)</span>
+                </p>
+            </section>
+
+            <section class="panel">
+                <h2>Чувствительность к оценочным параметрам</h2>
+                <p class="muted read">
+                    Каждый оценочный параметр меняется на −20 % и +20 %, остальные фиксированы.
+                    Расчёт при текущих настройках, около десяти секунд.
+                </p>
+                <div class="actions">
+                    <button id="sens">Рассчитать чувствительность</button>
+                </div>
+                <div id="sensOut" class="read tablewrap"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        Учебная модель плоской дороги с постоянной продольной скоростью.
+        После отрыва обоих внутренних колёс дальнейшее вращение кузова вокруг опоры выходит за пределы модели.
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
